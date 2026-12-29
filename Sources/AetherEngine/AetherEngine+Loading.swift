@@ -1105,6 +1105,7 @@ extension AetherEngine {
         forceDolbyVisionOnNonDVDisplay: Bool = false,
         forcedDolbyVisionYieldsToHDR10Plus: Bool = false,
         dolbyVisionHandling: DolbyVisionHandling = .automatic,
+        convertsHDR10PlusToDolbyVision: Bool = false,
         dolbyVisionRPUProfile: Int? = nil,
         measuredFrameRate: AVRational? = nil,
         matchContentEnabled: Bool = true,
@@ -1191,6 +1192,7 @@ extension AetherEngine {
             forceDolbyVisionOnNonDVDisplay: forceDolbyVisionOnNonDVDisplay,
             forcedDolbyVisionYieldsToHDR10Plus: forcedDolbyVisionYieldsToHDR10Plus,
             dolbyVisionHandling: dolbyVisionHandling,
+            convertsHDR10PlusToDolbyVision: convertsHDR10PlusToDolbyVision,
             dolbyVisionRPUProfile: dolbyVisionRPUProfile,
             measuredFrameRate: measuredFrameRate,
             matchContentEnabled: matchContentEnabled,
@@ -3875,8 +3877,10 @@ extension AetherEngine {
                 // The route below is resolved from the options as they are now; a custom source's
                 // `dolbyVisionHandling` correction lands here without a probe, so the clamp the route
                 // format composes with is taken again from the same inputs.
+                let convertsHDR10Plus = sourceConvertsHDR10PlusToDolbyVision
+                    && HDR10PlusDolbyVisionPolicy.optionsAllow(loadedOptions)
                 sessionClampedVideoFormat = Self.rebuildClampedVideoFormat(
-                    sourceFormat: sourceVideoFormat,
+                    sourceFormat: convertsHDR10Plus ? .dolbyVision : sourceVideoFormat,
                     baseTransfer: sessionVideoBaseTransfer,
                     dolbyVisionHandling: sessionDolbyVisionHandling,
                     baseLayerPresentable: sourceDolbyVisionBaseLayerPresentable,
@@ -3897,6 +3901,8 @@ extension AetherEngine {
                         sourceCarriesHDR10Plus: sourceCarriesHDR10PlusMetadata,
                         hdr10PlusHandling: loadedOptions.hdr10PlusHandling),
                     dolbyVisionHandling: sessionDolbyVisionHandling,
+                    // The load's decision, unless the options now ask for no Dolby Vision or no HDR10+.
+                    convertsHDR10PlusToDolbyVision: convertsHDR10Plus,
                     // AE#532: the verdict the load reached, not a second audit: the source has not
                     // changed and the probe that could answer it is gone.
                     dolbyVisionRPUProfile: sourceDolbyVisionRPUProfile,
