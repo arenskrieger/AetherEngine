@@ -1290,6 +1290,8 @@ extension AetherEngine {
         // #260: an observer installed before load has to reach this session's producers too.
         session.setNativeVideoFrameTimeObserver(nativeVideoFrameTimeObserver)
         session.stripsHDR10Plus = loadedOptions.hdr10PlusHandling == .strip
+        // The load's finding, unless a correction now strips the HDR10+.
+        session.signalsHDR10Plus = sourceSignalsHDR10Plus && loadedOptions.hdr10PlusHandling == .keep
         session.setVideoPacketMetadataObserver(videoPacketMetadataObserver)
         prepareDualLayerOutputRoute(session: session)
         // A load that fails or is superseded before the session is handed over stops only its own route: a

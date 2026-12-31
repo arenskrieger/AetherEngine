@@ -234,6 +234,23 @@ enum HDR10PlusDolbyVisionPolicy {
         if case .lengthPrefixed(let width) = framing, width != HDR10PlusDolbyVisionInjector.lengthPrefixSize {
             return false
         }
+        guard headShowsHDR10PlusAlone(demuxer: demuxer, videoStreamIndex: videoStreamIndex,
+                                      codecpar: codecpar, framing: framing) else { return false }
+        let statics = staticMetadata(demuxer: demuxer, videoStreamIndex: videoStreamIndex, codecpar: codecpar)
+        let generator = DolbyVisionRPUGenerator(level6: statics.level6, primaryIndex: statics.primaryIndex)
+        guard generator.rpuNAL(for: HDR10PlusDolbyVisionInjector.staticLevel1(statics.level6), opensShot: true) != nil else {
+            EngineLog.emit("[HDR10PlusDolbyVision] libdovi wrote no RPU for this source: "
+                           + (generator.lastError ?? "no reason given"), category: .engine)
+            return false
+        }
+        return true
+    }
+
+    /// The walk both HDR10+ decisions of a load share (this conversion and `HDR10PlusSignaling`): one of the
+    /// first video packets carries HDR10+, and none up to it carries a Dolby Vision unit.
+    static func headShowsHDR10PlusAlone(
+        demuxer: Demuxer, videoStreamIndex: Int32, codecpar: UnsafePointer<AVCodecParameters>, framing: VideoNALFraming
+    ) -> Bool {
         var found = false
         var carriesDolbyVision = false
         var videoPackets = 0
@@ -244,15 +261,7 @@ enum HDR10PlusDolbyVisionPolicy {
             found = found || HDR10PlusMetadataScan.packetCarriesHDR10Plus(packet, codecParameters: codecpar)
             return carriesDolbyVision || found || videoPackets >= headVideoPacketBudget
         }
-        guard found, !carriesDolbyVision else { return false }
-        let statics = staticMetadata(demuxer: demuxer, videoStreamIndex: videoStreamIndex, codecpar: codecpar)
-        let generator = DolbyVisionRPUGenerator(level6: statics.level6, primaryIndex: statics.primaryIndex)
-        guard generator.rpuNAL(for: HDR10PlusDolbyVisionInjector.staticLevel1(statics.level6), opensShot: true) != nil else {
-            EngineLog.emit("[HDR10PlusDolbyVision] libdovi wrote no RPU for this source: "
-                           + (generator.lastError ?? "no reason given"), category: .engine)
-            return false
-        }
-        return true
+        return found && !carriesDolbyVision
     }
 
     static func carriesDolbyVisionUnits(_ packet: UnsafePointer<AVPacket>, framing: VideoNALFraming) -> Bool {

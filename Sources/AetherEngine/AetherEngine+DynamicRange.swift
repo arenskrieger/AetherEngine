@@ -162,6 +162,7 @@ extension AetherEngine {
         sourceDolbyVisionRPUProfile = nil
         sourceDolbyVisionRPUMissing = false
         sourceConvertsHDR10PlusToDolbyVision = false
+        sourceSignalsHDR10Plus = false
         sourceDVBLCompatID = inputs.dvBLCompatID
         sourceDolbyVisionBaseLayerPresentable = inputs.baseLayerPresentable
         sourceVideoFormat = inputs.format

@@ -446,6 +446,10 @@ public final class HLSVideoEngine: @unchecked Sendable {
     /// `LoadOptions.hdr10PlusHandling == .strip`, handed to every producer the session builds.
     var stripsHDR10Plus = false
 
+    /// The load found HDR10+ at the head of an HDR10 HEVC source, so the master names it
+    /// (`HDR10PlusSignaling`). Read by `resolveCodecRoute`; set before `start()`.
+    var signalsHDR10Plus = false
+
     /// Per-packet Dolby Vision RPU / HDR10+ observer. Lock-guarded like the frame time observer.
     private let packetMetadataObserverLock = NSLock()
     private var _videoPacketMetadataObserver: VideoPacketMetadataObserver?
@@ -3513,7 +3517,8 @@ public final class HLSVideoEngine: @unchecked Sendable {
         }
         self.servedSourceIsHDR = videoRange != .sdr
         self.servedVideoRange = videoRange
-        self.servedDolbyVisionNeedsMasterBrand = prov.masterSupplementalCodecs != nil
+        // HDR10+ has a brand too (`HDR10PlusSignaling`), and losing that one loses no Dolby Vision.
+        self.servedDolbyVisionNeedsMasterBrand = prov.masterSupplementalCodecs != nil && dvVariant != .none
         self.servedDolbyVisionConversion = convertP7ToProfile81
             ? .profile7ToProfile81
             : (prepared.convertsHDR10Plus ? .hdr10PlusToProfile81 : nil)

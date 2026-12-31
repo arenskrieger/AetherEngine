@@ -841,6 +841,10 @@ public final class AetherEngine: ObservableObject {
     /// rebuilds, which ask the display for nothing.
     var sourceConvertsHDR10PlusToDolbyVision = false
 
+    /// The load found HDR10+ at the head of this HDR10 source, so its master names it
+    /// (`HDR10PlusSignaling`). Replayed by in-place rebuilds, which read no head.
+    var sourceSignalsHDR10Plus = false
+
     /// AE#541: the two load-time terms of the HDR route that a reload cannot take again. The criteria
     /// readout is only an answer around the handshake, and an in-place rebuild runs none, so an audio
     /// pick that routed from the raw `panelIsInHDRMode` alone dropped an HDR title from the master to
@@ -4647,14 +4651,15 @@ public final class AetherEngine: ObservableObject {
                 let masterVerdict = refusal.map { "the display refused the master (code=\($0.code))" }
                     ?? (refusedByReceiver ? "the AirPlay receiver refused the master" : "master never produced tracks")
                 // AE#1143: after a refusal the reduced master is only worth its 3 s when it differs from
-                // the refused one, i.e. when the master carried DV in SUPPLEMENTAL-CODECS. Otherwise it is
-                // the same HDR variant on the same panel.
+                // the refused one, i.e. when the master carried DV or HDR10+ in SUPPLEMENTAL-CODECS.
+                // Otherwise it is the same HDR variant on the same panel.
                 // AE#1356: a receiver's refusal is not about the DV signaling, so it skips this step too.
                 if !refusedByReceiver, let reducedURL = session.reducedHDRMasterPlaylistURL,
                    refusal == nil || session.masterCarriesSupplementalCodecs {
                     EngineLog.emit(
                         "[AetherEngine] #35 readiness gate: \(masterVerdict); trying the "
-                        + "HDR-preserving reduced master (subtitles preserved, DV dropped) at "
+                        + "HDR-preserving reduced master (subtitles preserved, "
+                        + "\(session.servedDolbyVisionNeedsMasterBrand ? "DV" : "supplemental codec") dropped) at "
                         + "\(String(format: "%.2f", position))s",
                         category: .session)
                     host.swapItem(url: gateItemURL(reducedURL), startPosition: position)
@@ -4695,7 +4700,7 @@ public final class AetherEngine: ObservableObject {
                     + "attempt\(attempt == 1 ? "" : "s"); falling back to the media "
                     + "playlist at \(String(format: "%.2f", position))s ("
                     + StartupReadinessGate.mediaFallbackLoss(
-                        masterCarriesSupplementalCodecs: session.masterCarriesSupplementalCodecs)
+                        masterCarriesSupplementalCodecs: session.servedDolbyVisionNeedsMasterBrand)
                     + ")",
                     category: .session)
                 if refusedByReceiver { rememberReceiverRefusal(session) }
@@ -6380,6 +6385,8 @@ public final class AetherEngine: ObservableObject {
         var detectedDVProfile: Bool = false
         // `convertsHDR10PlusToDolbyVision` resolved against this source and display.
         var detectedConvertsHDR10PlusToDolbyVision = false
+        // HDR10+ the master playlist names (`HDR10PlusSignaling`).
+        var detectedSignalsHDR10Plus = false
         // `dolbyVisionHandling = .baseLayerOnly` resolved against this source: the two halves the
         // format clamp, the criteria request and the software-path guard below all read.
         var detectedDVBaseLayerPresentable = false
@@ -6576,6 +6583,15 @@ public final class AetherEngine: ObservableObject {
                     detectedConvertsHDR10PlusToDolbyVision = await BlockingWork.detached(priority: .userInitiated) { [probe] in
                         HDR10PlusDolbyVisionPolicy.headCarriesHDR10Plus(demuxer: probe, videoStreamIndex: headIndex)
                     }.value
+                }
+                if HDR10PlusSignaling.worthReadingHead(options: options, sourceEligible: hdr10PlusEligible) {
+                    let headIndex = videoIdx
+                    detectedSignalsHDR10Plus = await BlockingWork.detached(priority: .userInitiated) { [probe] in
+                        HDR10PlusSignaling.headCarriesHDR10Plus(demuxer: probe, videoStreamIndex: headIndex)
+                    }.value
+                    EngineLog.emit(
+                        "[AetherEngine] HDR10+ at the stream head: \(detectedSignalsHDR10Plus ? "yes, the master names it (\(HDR10PlusSignaling.brand))" : "no")",
+                        category: .engine)
                 }
                 if options.convertsHDR10PlusToDolbyVision {
                     let outcome = HDR10PlusDolbyVisionPolicy.outcomeDescription(
@@ -6815,6 +6831,7 @@ public final class AetherEngine: ObservableObject {
         sourceDVProfile = detectedDVProfileNum
         sourceMeasuredFrameRate = measuredFrameRate
         sourceConvertsHDR10PlusToDolbyVision = detectedConvertsHDR10PlusToDolbyVision
+        sourceSignalsHDR10Plus = detectedSignalsHDR10Plus
         sourceVideoFrameRate = detectedRate
         sourceVideoBitrate = detectedVideoBitrate
         sourceVideoStreamFormat = detectedVideoStreamFormat
@@ -9584,6 +9601,7 @@ public final class AetherEngine: ObservableObject {
         sourceDolbyVisionRPUMissing = false
         sourceMeasuredFrameRate = nil
         sourceConvertsHDR10PlusToDolbyVision = false
+        sourceSignalsHDR10Plus = false
         sessionPanelHDRReadout = nil
         sessionObservedDisplayCaps = nil
         sourceVideoFrameRate = nil

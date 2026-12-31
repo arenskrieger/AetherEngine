@@ -701,6 +701,7 @@ Notes:
 | `VideoPacketMetadata.swift` | `VideoPacketMetadata` and its observer: each muxed packet's Dolby Vision RPU unit and HDR10+ T.35 payload, read by the producer before the packet is changed. |
 | `HDR10PlusStrip.swift` | `HDR10PlusHandling` and the in-place removal of the ST 2094-40 SEI messages (re-escaping the units that keep other messages) and side data behind `LoadOptions.hdr10PlusHandling = .strip`. |
 | `HDR10PlusMetadataScan.swift` | Decoder-free HDR10+ confirmation from T.35 SEI / OBU or Matroska side data, for playback and the probe. |
+| `HDR10PlusSignaling.swift` | When the load reads the head of an HDR10 source for HDR10+, and the `cdm4` brand its master then carries. |
 | `HDR10PlusDolbyVisionInjector.swift` | HDR10+ to Dolby Vision: when a load converts, the RPUs from libdovi, and the packet rewrite that appends them. |
 | `HDR10PlusDolbyVisionMapping.swift` | The arithmetic of that conversion: HDR10+ values to Level 1, the static levels, scene cuts. |
 | `ForcedDolbyVisionHDR10Plus.swift` | Sodalite#245: when the load reads the head of the stream for HDR10+, and when the forced Dolby Vision route (AE#455) steps aside for it. |

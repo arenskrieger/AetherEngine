@@ -551,7 +551,7 @@ An explicit decode-path choice and disabled escalation are honored; the load the
 | --- | --- |
 | H.264, HEVC (SDR) | BT.709 |
 | HEVC Main10 (HDR10) | BT.2020 / PQ |
-| HEVC Main10 (HDR10+) | BT.2020 / PQ + per-frame ST 2094-40 SEI stream-copied |
+| HEVC Main10 (HDR10+) | BT.2020 / PQ + per-frame ST 2094-40 SEI stream-copied, named in `SUPPLEMENTAL-CODECS` (`cdm4`) |
 | HEVC Main10 (DV P5) | `dvh1` track type (DV-only, IPT-PQ base; forced even on SDR panels) |
 | HEVC Main10 (DV P8.1 / P8.4 / P7) | `hvc1` primary + `dvvC` box (P7 converted to 8.1 first), DV engaged via `SUPPLEMENTAL-CODECS` on DV panels. Elsewhere the HDR10 / HLG base, with the RPU applied where AVPlayer converts it (a tvOS panel in SDR, a Mac); a tvOS panel without DV that presents HDR shows the base layer (AE#1018) |
 | HEVC Main10 (HLG) | BT.2020 / HLG |
@@ -879,6 +879,13 @@ HEVC **Profile 8.2** and AV1 **Profile 10.2** carry a Rec.709 base layer that no
 ### HDR10+ dynamic metadata
 
 HDR10+ metadata (ST 2094-40) stays in the HEVC bitstream as user-data-registered ITU-T T.35 SEI NALs. The HLS-fMP4 stream copy keeps the SEI all the way to `AVPlayer`, which forwards it to the system compositor. HDR10+-capable TVs apply the per-scene tone-mapping curves. HDR10-only TVs fall back to the static HDR10 base.
+
+**What the master says.** `CODECS` cannot name HDR10+, so the variant (and its I-frame playlist) carries `SUPPLEMENTAL-CODECS` with the base layer's own codec string and the brand `cdm4`, such as `hvc1.2.4.L153.B0/cdm4`, next to `VIDEO-RANGE=PQ`.
+
+- The master is written before the producer reads a packet, so the load peeks at the first video packets (at most 8) on its own connection. They are then played.
+- It applies to VOD HEVC with PQ and no Dolby Vision of its own. A Dolby Vision source keeps its own brand.
+- It is left out with `hdr10PlusHandling = .strip`, and with `convertsHDR10PlusToDolbyVision`, whose session carries the Dolby Vision brand.
+- Not tried on a TV yet.
 
 **The `videoFormat` label.** The published `videoFormat` starts at `.hdr10` for any BT.2020 / PQ source, and flips to `.hdr10Plus` the first time the producer validates a packet's HDR10+ metadata.
 

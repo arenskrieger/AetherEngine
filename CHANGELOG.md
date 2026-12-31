@@ -18,6 +18,9 @@ the public-API contract.
   Vision metadata, the way dovi_tool does. The picture data stays as it is. The HDR10+ tone curves are not carried over.
   Off by default, and not tried on a TV yet. See
   [formats.md › HDR10+ to Dolby Vision](docs/formats.md#hdr10-to-dolby-vision).
+- **The master playlist names HDR10+.** An HDR10+ film's variant read as plain HDR10, although every picture carried its
+  HDR10+. It now has `SUPPLEMENTAL-CODECS` with the brand `cdm4`, as Apple's HLS signaling asks. Not tried on a TV yet. See
+  [formats.md › HDR10+ dynamic metadata](docs/formats.md#hdr10-dynamic-metadata).
 
 ### Fixed
 

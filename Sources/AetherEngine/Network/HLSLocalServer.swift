@@ -445,7 +445,7 @@ final class HLSLocalServer: @unchecked Sendable {
         return URL(string: "http://127.0.0.1:\(port)/\(pathToken)/\(livePlaylistPrefix)master_hdr.m3u8")
     }
 
-    /// AE#1143: whether the primary master names DV in SUPPLEMENTAL-CODECS, the one thing the reduced
+    /// AE#1143: whether the primary master names DV or HDR10+ in SUPPLEMENTAL-CODECS, the one thing the reduced
     /// master drops. Without it the two masters offer the panel the same variant.
     var masterCarriesSupplementalCodecs: Bool {
         stateLock.lock()

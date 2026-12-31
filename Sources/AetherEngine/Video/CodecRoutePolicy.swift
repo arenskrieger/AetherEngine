@@ -765,11 +765,15 @@ extension HLSVideoEngine {
                     category: .session
                 )
             }
+            let videoRange = manifestVideoRange(codecpar)
+            let primaryCodecs = plainHEVCCodecs(codecpar: codecpar, fallbackLevel: hevcLevel)
+            let namesHDR10Plus = signalsHDR10Plus && dvVariant == .none && videoRange == .pq
             return CodecRoute(
                 codecTagOverride: "hvc1",
-                videoRange: manifestVideoRange(codecpar),
-                primaryCodecs: plainHEVCCodecs(codecpar: codecpar, fallbackLevel: hevcLevel),
-                supplementalCodecs: nil,
+                videoRange: videoRange,
+                primaryCodecs: primaryCodecs,
+                supplementalCodecs: namesHDR10Plus
+                    ? HDR10PlusSignaling.supplementalCodecs(primaryCodecs: primaryCodecs) : nil,
                 doviConfig: dvVariant == .profile82 ? .strip : .keep,
                 convertP7ToProfile81: false,
                 dvVariant: dvVariant
